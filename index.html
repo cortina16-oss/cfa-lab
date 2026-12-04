@@ -1209,7 +1209,9 @@ const MODEL_F = { e1: ['Job satisfaction'], e2a: ['Commitment'], e2b: ['Affectiv
 function renderFitMI() {
   const fit = R[st.fitModel], items = MODELS[st.fitModel].names, fnames = MODEL_F[st.fitModel], k = fit.spec.k, S = fit.spec.groups[0].S, N = fit.spec.Ntot;
   const mi = modIndices(fit); if (!mi) { $('miMats').innerHTML = '<p class="small bad">Modification indices could not be computed.</p>'; $('miTop').innerHTML = $('miDrop').innerHTML = ''; return; }
-  $('miMats').innerHTML = miTables(mi, items, fnames, k);
+  const miNote = k === 1 ? `<p class="small">In a one-factor model, the only fixed values that could possibly be freed are the covariances between items' unique parts (error covariances): with only one factor, there is no other factor for an item to load on, so there are no cross-loadings. In more complex models, other fixed parameters, such as cross-loadings, could in principle be freed as well (choose Example 2, two factors, at the top of this tab to see them).</p>`
+    : `<p class="small">With two factors, the fixed values that could in principle be freed include each item's cross-loading on the other factor as well as the covariances between items' unique parts (error covariances).</p>`;
+  $('miMats').innerHTML = miNote + miTables(mi, items, fnames, k);
   const desc = c => c.type === 'load' ? `loading of ${items[c.i]} on ${fnames[c.j]}` : `covariance between the unique parts of ${items[c.j]} and ${items[c.i]}`;
   const top = mi.filter(c => isFinite(c.mi)).sort((a, b) => b.mi - a.mi).slice(0, 5);
   let h = `<div class="card"><div class="charttitle">The five largest modification indices: ${MODELS[st.fitModel].lab}</div><table class="res"><thead><tr><th class="l">Constraint that would be lifted</th><th>Modification index</th><th>Actual drop in χ² if freed</th></tr></thead><tbody>`;
