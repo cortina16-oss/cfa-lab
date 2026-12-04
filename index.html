@@ -486,9 +486,9 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <div class="cb-row" style="margin:6px 0 4px">
     <div class="ctl" style="min-width:auto"><label>Model</label>
       <div class="seg" id="fitModelSeg" role="group" aria-label="Model">
-        <button type="button" data-m="e1" aria-pressed="true">Ex. 1, one factor</button>
-        <button type="button" data-m="e2a" aria-pressed="false">Ex. 2, one factor</button>
-        <button type="button" data-m="e2b" aria-pressed="false">Ex. 2, two factors</button>
+        <button type="button" data-m="e1" aria-pressed="true">Example 1 (job satisfaction): one-factor model</button>
+        <button type="button" data-m="e2a" aria-pressed="false">Example 2 (commitment): one-factor model</button>
+        <button type="button" data-m="e2b" aria-pressed="false">Example 2 (commitment): two-factor model</button>
       </div></div>
     <div class="ctl" style="min-width:auto"><label>Metric</label>
       <div class="seg" id="fitMetricSeg" role="group" aria-label="Metric">
@@ -1175,7 +1175,7 @@ function corTriple(el, fit, names) {
   el.innerHTML = `<div class="card"><div class="charttitle">Observed</div><div class="tablewrap">${matHTML(O, names, { d: 2 })}</div></div><div class="card"><div class="charttitle">Reproduced</div><div class="tablewrap">${matHTML(I, names, { d: 2 })}</div></div><div class="card"><div class="charttitle">Residual correlations (observed − reproduced)</div><div class="tablewrap">${matHTML(D, names, { resid: true, lz: true, d: 2 })}</div></div>`;
 }
 /* ---------- fit tab ---------- */
-const MODELS = { e1: { lab: 'Example 1, one factor', names: names1 }, e2a: { lab: 'Example 2, one factor', names: names2 }, e2b: { lab: 'Example 2, two factors', names: names2 } };
+const MODELS = { e1: { lab: 'Example 1 (job satisfaction), one-factor model', names: names1 }, e2a: { lab: 'Example 2 (commitment), one-factor model', names: names2 }, e2b: { lab: 'Example 2 (commitment), two-factor model', names: names2 } };
 function matHTML(M, names, opts) {
   opts = opts || {}; const p = M.length; let h = '<table class="mat"><thead><tr><th></th>' + names.map(n => '<th>' + esc(n) + '</th>').join('') + '</tr></thead><tbody>';
   for (let i = 0; i < p; i++) { h += '<tr><th>' + esc(names[i]) + '</th>'; for (let j = 0; j < p; j++) { if (j > i) { h += '<td></td>'; continue; } const v = M[i][j]; let sty = '';
@@ -1215,7 +1215,7 @@ const MODEL_F = { e1: ['Job satisfaction'], e2a: ['Commitment'], e2b: ['Affectiv
 function renderFitMI() {
   const fit = R[st.fitModel], items = MODELS[st.fitModel].names, fnames = MODEL_F[st.fitModel], k = fit.spec.k, S = fit.spec.groups[0].S, N = fit.spec.Ntot;
   const mi = modIndices(fit); if (!mi) { $('miMats').innerHTML = '<p class="small bad">Modification indices could not be computed.</p>'; $('miTop').innerHTML = $('miDrop').innerHTML = ''; return; }
-  const miNote = k === 1 ? `<p class="small">In a one-factor model, the only fixed values that could possibly be freed are the covariances between items' unique parts (error covariances): with only one factor, there is no other factor for an item to load on, so there are no cross-loadings. In more complex models, other fixed parameters, such as cross-loadings, could in principle be freed as well (choose Example 2, two factors, at the top of this tab to see them).</p>`
+  const miNote = k === 1 ? `<p class="small">In a one-factor model, the only fixed values that could possibly be freed are the covariances between items' unique parts (error covariances): with only one factor, there is no other factor for an item to load on, so there are no cross-loadings. In more complex models, other fixed parameters, such as cross-loadings, could in principle be freed as well (choose the two-factor model for Example 2 at the top of this tab to see them).</p>`
     : `<p class="small">With two factors, the fixed values that could in principle be freed include each item's cross-loading on the other factor as well as the covariances between items' unique parts (error covariances).</p>`;
   $('miMats').innerHTML = miNote + miTables(mi, items, fnames, k);
   const desc = c => c.type === 'load' ? `loading of ${items[c.i]} on ${fnames[c.j]}` : `covariance between the unique parts of ${items[c.j]} and ${items[c.i]}`;
