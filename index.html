@@ -555,6 +555,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <div class="tablewrap" id="fitSummary"></div>
   <h2>Modification indices</h2>
   <p>Fit indices say how well a model fits, but not where it fails. Modification indices help with the second question. Every parameter that a CFA fixes is a constraint: a cross-loading fixed at zero says that an item does not reflect a factor, and a covariance between two items' unique parts fixed at zero says that the factor accounts for everything those items have in common. A <b>modification index</b> estimates how much χ² would drop if one such constraint were lifted and the parameter estimated freely, a change of 1 <i>df</i>. It is a score (Lagrange multiplier) test, so it is computed from the fitted model without refitting anything, and a value of 3.84 or more corresponds to a significant drop at the .05 level if that one constraint were tested alone. The largest indices therefore identify the constraints most at odds with the data.</p>
+  <p><button class="btn sm" id="miWhyBtn" type="button" aria-expanded="false">Why does a modification index differ from the actual drop in χ²?</button></p>
+  <div class="callout" id="miWhy" hidden>
+    <p>A modification index is a <b>score</b> (Lagrange multiplier) test, and it is computed entirely from the fitted model, with the parameter in question still fixed at zero. It uses two quantities evaluated there: how steeply the fit function would change if that parameter were nudged away from zero, and how sharply the fit function curves in that direction once the free parameters are allowed to adjust (the information matrix). From these, it predicts how much χ² would drop, on the assumption that the fit function is shaped like a perfect bowl (quadratic) between the current solution and the one that would result from freeing the parameter. Nothing is re-estimated, which is why one model run yields an index for every fixed parameter at once (Sörbom, 1989).</p>
+    <p>Actually freeing the parameter and refitting the model gives the exact drop in χ². The two agree only if the fit function really is quadratic over that range. They are close when the misspecification is small and can be far apart when a model fits badly or the omitted parameter is large, because the new estimate then lies far from zero and the bowl approximation breaks down. The table below shows both numbers for the largest indices of the selected model. (Programs also differ slightly in whether they use the expected or the observed information matrix to measure the curvature. This lab uses the expected information matrix, as lavaan does by default.) A modification index is therefore best read as an estimate of the improvement; the only way to learn the exact improvement is to refit the model.</p>
+  </div>
   <p>Below are the modification indices for the model chosen at the top of this tab.</p>
   <div id="miMats"></div>
   <div id="miTop"></div>
@@ -669,6 +674,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <p>Putnick, D. L., &amp; Bornstein, M. H. (2016). Measurement invariance conventions and reporting: The state of the art and future directions for psychological research. <i>Developmental Review, 41</i>, 71–90.</p>
     <p>Rhemtulla, M., Brosseau-Liard, P. É., &amp; Savalei, V. (2012). When can categorical variables be treated as continuous? A comparison of robust continuous and categorical SEM estimation methods under suboptimal conditions. <i>Psychological Methods, 17</i>, 354–373.</p>
     <p>Self, S. G., &amp; Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <i>Journal of the American Statistical Association, 82</i>, 605–610.</p>
+    <p>Sörbom, D. (1989). Model modification. <i>Psychometrika, 54</i>, 371–384.</p>
     <p>Spearman, C. (1904). "General intelligence," objectively determined and measured. <i>American Journal of Psychology, 15</i>, 201–293.</p>
     <p>Steiger, J. H. (1990). Structural model evaluation and modification: An interval estimation approach. <i>Multivariate Behavioral Research, 25</i>, 173–180.</p>
     <p>Steiger, J. H., Shapiro, A., &amp; Browne, M. W. (1985). On the multivariate asymptotic distribution of sequential chi-square statistics. <i>Psychometrika, 50</i>, 253–264.</p>
@@ -1633,6 +1639,7 @@ function init() {
   $('newSample').addEventListener('click', () => { st.seed1++; st.seed2++; drawZ(); renderSim(); flash('newSampleMsg'); });
   $('fitModelSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.fitModel = b.dataset.m; renderFit(); });
   $('fitMetricSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.metric = b.dataset.v; renderFit(); });
+  $('miWhyBtn').addEventListener('click', () => { const box = $('miWhy'), open = box.hidden; box.hidden = !open; $('miWhyBtn').setAttribute('aria-expanded', open); });
   $('c_phiC').addEventListener('input', e => { st.phiC = +e.target.value; schedule(renderPower); });
   // higher-order
   drawZH(); $('c_hoN').value = hoSt.N; $('c_hoX').value = hoSt.extra; renderHO();
