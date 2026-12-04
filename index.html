@@ -265,7 +265,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <h2>The correlations that loadings imply</h2>
   <p>If items correlate only because they share a factor, then the correlation between any two items is the product of their standardized loadings:</p>
   <div class="eq"><i>ρ<sub>ij</sub></i> = <i>λ<sub>i</sub></i> × <i>λ<sub>j</sub></i> &nbsp;&nbsp;&nbsp;(standardized loadings, one factor)</div>
-  <p>This is what "the factor explains the correlations" means, and it is what makes a one-factor model testable. With six items there are 15 correlations but only six loadings, so the loadings cannot reproduce just any pattern of correlations. Move the sliders to see the correlations a one-factor model implies.</p>
+  <p>This is what "the factor explains the correlations" means, and it is what makes a one-factor model testable. With six items there are 15 correlations but only six loadings, so the loadings cannot reproduce just any pattern of correlations. The full set of correlations that a model implies is called the <b>model-implied</b> or <b>reproduced</b> correlation matrix (or, in covariance form, the reproduced covariance matrix). It is what the model says the observed correlations should be, and comparing it with the observed matrix is the basis of every fit index on the Fit indices tab (tab 6). Move the sliders to see the reproduced matrix for a one-factor model.</p>
   <div class="grid2">
     <div class="card">
       <div class="charttitle">A one-factor model for four items</div>
@@ -279,7 +279,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
       </div>
     </div>
     <div class="card">
-      <div class="charttitle">Correlations implied by the loadings</div>
+      <div class="charttitle">Correlations implied by the loadings (the reproduced matrix)</div>
       <div class="chartsub">Each off-diagonal entry is the product of two loadings.</div>
       <div class="tablewrap" id="loadMat"></div>
       <div id="loadStats" style="margin-top:12px"></div>
