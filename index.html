@@ -1495,7 +1495,7 @@ const MLX = {
     { n: 'C1', w: 'My coworkers help me when I have a heavy workload.', f: 'Coworker support' }, { n: 'C2', w: 'I can count on my coworkers in a difficult situation.', f: 'Coworker support' }, { n: 'C3', w: 'My coworkers care about how I am doing.', f: 'Coworker support' }] },
   lam: [.75, .70, .80, .65, .70, .60], thB: .04, rW: .45
 };
-const mlSt = { scen: 'A', G: 100, n: 8, icc: 0.25, seed: 5 }; let ZM;
+const mlSt = { scen: 'A', G: 100, n: 8, icc: 0.25, seed: 25 }; let ZM;
 function drawZM() { const r = mulberry32(49979687 * mlSt.seed + 71); ZM = { b: normals(r, 300, 6), w: normals(r, 300 * 20, 6), nmax: 20 }; }
 function mlPop() { const L = MLX.lam, phiB = mlSt.icc / (1 - mlSt.icc);
   const SW = mlSt.scen === 'A' ? popSigma(L.map(l => [l]), [Float64Array.from([1])], L.map(l => 1 - l * l)) : popSigma(L.map((l, i) => i < 3 ? [l, 0] : [0, l]), [Float64Array.from([1, MLX.rW]), Float64Array.from([MLX.rW, 1])], L.map(l => 1 - l * l));
