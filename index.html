@@ -70,6 +70,7 @@ nav.tabs button{white-space:nowrap;flex:none;font:inherit;font-size:.86rem;borde
 nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
 section.tab{display:none}
 section.tab.on{display:block}
+section.tab>p:first-child{margin-top:18px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:14px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -135,6 +136,7 @@ details summary{cursor:pointer;color:var(--ink2);font-weight:600}
 .tablewrap{overflow-x:auto}
 footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);padding-top:14px}
 .themebtn{float:right;margin-top:6px}
+.eyebrow{font-size:.9rem;color:var(--muted);font-weight:600;margin:0 0 2px}
 .pill{display:inline-block;font-size:.76rem;padding:1px 8px;border-radius:10px;border:1px solid var(--border);color:var(--ink2);margin-left:6px;font-weight:600}
 .items td.l{font-style:italic}
 .flash{opacity:0;transition:opacity .3s}
@@ -144,11 +146,14 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 <div class="wrap">
 <header class="top">
   <button class="btn themebtn small" id="themeBtn" type="button" title="Toggle light/dark">◐ Theme</button>
-  <h1>Confirmatory Factor Analysis Lab</h1>
+  <div class="eyebrow" id="labName" hidden>Confirmatory Factor Analysis Lab</div>
+  <h1 id="tabTitle">Confirmatory Factor Analysis Lab</h1>
+  <div id="labIntro">
   <p class="sub">An interactive explanation of confirmatory factor analysis (CFA): what factors and factor loadings are, how a CFA tests whether a set of items measures what it is supposed to measure, how to tell a one-factor structure from a two-factor structure, what fit indices summarize, and how to test whether a measure works the same way in different groups. You can also analyze your own data.</p>
   <div class="cite">
     <div><b>Please cite this tool</b> if you publish results from it or use it in class:</div>
     <code>Cortina, J. M. (2026). Confirmatory Factor Analysis Lab (Version 1.0) [Web application]. https://josecortina.com/cfa-lab</code>
+  </div>
   </div>
 </header>
 
@@ -391,7 +396,6 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 
 <!-- ===================== HIGHER-ORDER ===================== -->
 <section class="tab" id="tab-ho">
-  <h2>Higher-order factor models</h2>
   <p>Example 2 ended with two correlated factors. Models with several first-order factors are common, and the factors in them usually correlate. A <b>higher-order</b> (or <b>second-order</b>) factor model offers an explanation for those correlations: the first-order factors correlate because they share a common cause, a broader factor one level up. The second-order factor relates to the items only through the first-order factors.</p>
   <p>The example here is job satisfaction measured by four facets, each with three items: satisfaction with the <b>work</b> itself (W1–W3), with <b>pay</b> (P1–P3), with <b>supervision</b> (S1–S3), and with <b>coworkers</b> (C1–C3). The facets are the first-order factors. The question is whether a general job satisfaction factor accounts for the correlations among the facets. In the simulated population, it does, unless you use the slider below to give the supervision and coworker facets something extra in common (as they might if both reflect the social side of work).</p>
   <div class="card">
@@ -573,7 +577,6 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 
 <!-- ===================== INVARIANCE ===================== -->
 <section class="tab" id="tab-inv">
-  <h2>Measurement invariance</h2>
   <p>Suppose you want to compare two groups on a construct, such as employees who completed a survey in its original language and employees who completed a translation. A difference in scale means is interpretable only if the items measure the same construct in the same way in both groups. If a translated item is simply easier to agree with, the translated group will score higher on that item even if the groups do not differ on the construct. <b>Measurement invariance</b> is the property that the relationship between the items and the construct is the same across groups, and a <b>multigroup CFA</b> tests it (Meredith, 1993; Vandenberg &amp; Lance, 2000).</p>
   <p>The test proceeds through a sequence of increasingly restrictive models. Each adds equality constraints across groups to the previous model, so each model is nested within the one before it (see tab 4 for what nesting means), and each is compared with the previous one. If the added constraints do not make fit appreciably worse, that level of invariance is supported.</p>
   <div class="tablewrap"><table class="res">
@@ -612,7 +615,6 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 
 <!-- ===================== YOUR DATA ===================== -->
 <section class="tab" id="tab-data">
-  <h2>Analyze your own data</h2>
   <p>Upload a CSV file of raw data with variable names in the first row. Assign each item to a factor, and the lab will fit the CFA by maximum likelihood. The results include loadings, fit, residual correlations, reliability (coefficient α and ω for each scale and, where possible, ω<sub>h</sub>), modification indices, and, for models with more than one factor, a comparison with a one-factor model. If you also choose a grouping variable with two groups, it will run the invariance sequence from tab 7. Your data never leave this page: all computation happens in your browser.</p>
   <div class="card">
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -1625,12 +1627,14 @@ let pend = false;
 function schedule(fn) { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; fn(); }); }
 function syncTop() { $('c_N').value = st.N; $('v_N').textContent = st.N; $('c_phi').value = st.phi; $('v_phi').textContent = fz(st.phi); }
 function renderSim() { computeEx(); renderEx1(); renderEx2(); renderFit(); }
+const TAB_TITLES = { concepts: 'Confirmatory Factor Analysis Lab', loadings: 'Factors and Factor Loadings', ex1: 'Example 1: A One-Factor Scale', ex2: 'Example 2: One Factor or Two?', ho: 'Higher-Order Factor Models', fit: 'Fit Indices', inv: 'Measurement Invariance', data: 'Analyze Your Own Data', notes: 'Notes and References' };
+function setTabHeader(tab) { const first = tab === 'concepts'; $('tabTitle').textContent = TAB_TITLES[tab]; $('labName').hidden = first; $('labIntro').hidden = !first; }
 function showTabControls(tab) { const sim = ['ex1', 'ex2', 'fit'].includes(tab); document.querySelectorAll('.cb-n').forEach(e => e.style.display = sim ? '' : 'none'); document.querySelectorAll('.cb-phi').forEach(e => e.style.display = (tab === 'ex2' || tab === 'fit') ? '' : 'none'); $('simControls').style.display = sim ? '' : 'none'; }
 function flash(id) { const e = $(id); e.style.opacity = 1; setTimeout(() => e.style.opacity = 0, 1200); }
 function init() {
   try { const t = localStorage.getItem('cfa-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
   $('themeBtn').addEventListener('click', () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; try { localStorage.setItem('cfa-theme', nx); } catch (e) { } });
-  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab)); showTabControls(b.dataset.tab); window.scrollTo({ top: 0 }); }));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab)); showTabControls(b.dataset.tab); setTabHeader(b.dataset.tab); window.scrollTo({ top: 0 }); }));
   showTabControls('concepts');
   itemsTable($('ex1Items'), EX1.items); itemsTable($('ex2Items'), EX2.items); itemsTable($('invItems'), INV.items);
   drawZ(); drawZI(); syncTop(); renderConcepts(); renderLoadings(); renderSim();
