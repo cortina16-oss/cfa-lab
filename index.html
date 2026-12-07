@@ -179,8 +179,9 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <button role="tab" data-tab="ho" aria-selected="false">5. Higher-order factors</button>
     <button role="tab" data-tab="fit" aria-selected="false">6. Fit indices</button>
     <button role="tab" data-tab="inv" aria-selected="false">7. Invariance</button>
-    <button role="tab" data-tab="data" aria-selected="false">8. Your data</button>
-    <button role="tab" data-tab="notes" aria-selected="false">9. Notes</button>
+    <button role="tab" data-tab="ml" aria-selected="false">8. Multilevel CFA</button>
+    <button role="tab" data-tab="data" aria-selected="false">9. Your data</button>
+    <button role="tab" data-tab="notes" aria-selected="false">10. Notes</button>
   </nav>
 </div>
 
@@ -231,6 +232,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <li><b>Higher-order factors</b> shows how a second-order factor can explain the correlations among first-order factors, how such a model differs from (and resembles) a model with correlated factors, and the identification problems unique to it.</li>
     <li><b>Fit indices</b> explains observed versus reproduced matrices, χ² and its degrees of freedom, why χ² alone isn't relied on, and SRMR, RMSEA, and CFI.</li>
     <li><b>Invariance</b> works through configural, metric, scalar, and strict invariance with two groups, including partial invariance.</li>
+    <li><b>Multilevel CFA</b> shows what to do when people are nested in teams: when a two-level model is needed, what it estimates, why analyzing team means is not enough, and how factor structures can differ between the individual and team levels.</li>
     <li><b>Your data</b> fits a CFA (and, if you like, an invariance sequence) to a data set you upload.</li>
   </ul>
   <p>The examples use simulated data. On tabs 3, 4, and 6, the controls at the top of the page set the sample size and, for Example 2, how strongly the two true factors correlate. The same random draws are reused as you move a slider, so you can watch one sample change; <b>New sample</b> draws a fresh one. Every model in this lab is estimated by maximum likelihood (ML), in your browser.</p>
@@ -617,6 +619,68 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
   <div class="warn"><p><b>Practical notes.</b> (1) With large samples, Δχ² flags trivial differences, which is why ΔCFI and ΔRMSEA are also used; with small samples, it can miss real ones. (2) Some researchers also test the equality of factor covariances and means as further steps. Those are tests of <i>structural</i> differences between groups rather than of measurement, and they presuppose the measurement invariance tested here.</p></div>
 </section>
 
+<!-- ===================== MULTILEVEL ===================== -->
+<section class="tab" id="tab-ml">
+  <p>In organizational research, people are almost always <b>nested</b> in larger units: employees within teams, teams within departments, students within classrooms. When people in the same unit answer the same survey items, part of what their answers have in common reflects the unit they belong to. Two employees on a team with a supportive supervisor will both describe their supervisor as supportive, partly because of who the supervisor is and not only because of differences between the two employees. A <b>multilevel CFA</b> (also called a two-level CFA) separates the covariance among the items into a part that lies <i>within</i> units (differences among people in the same unit) and a part that lies <i>between</i> units (differences among the units themselves), and fits a factor model to each part. (For the general logic of nesting, see the Random Coefficient Modeling Lab: Cortina, 2026, https://josecortina.com/random-coeff-modeling-lab.)</p>
+
+  <h2>When is a multilevel CFA needed?</h2>
+  <ul>
+    <li><b>The data are nested and the items have nontrivial intraclass correlations (ICCs).</b> An item's ICC is the proportion of its variance that lies between units. Even modest ICCs matter when units are large, because each unit then contributes many non-independent responses.</li>
+    <li><b>The construct is meant to exist at the unit level.</b> Climate, culture, and team cohesion are properties of units, measured by asking individuals. Whether the items measure a unit-level construct, and what that construct's structure is, are questions about the between level, and only a multilevel model can answer them.</li>
+    <li><b>Even when interest is only in individuals.</b> A single-level CFA fit to the ordinary (total) covariance matrix treats the within and between parts as if they were one. When their structures or loadings differ, the single-level solution is a blend of the two that describes neither level, and its standard errors and χ² ignore the dependence among people in the same unit.</li>
+  </ul>
+
+  <div class="card">
+    <div class="cb-row" style="padding:0">
+      <div class="ctl" style="min-width:auto"><label>Example</label>
+        <div class="seg" id="mlScen" role="group" aria-label="Example">
+          <button type="button" data-s="A" aria-pressed="true">A. Same structure at both levels</button>
+          <button type="button" data-s="B" aria-pressed="false">B. Different structures at the two levels</button>
+        </div></div>
+      <div class="ctl key"><label for="c_mlG">Number of teams <b id="v_mlG"></b></label><input type="range" id="c_mlG" min="30" max="300" step="5"></div>
+      <div class="ctl key"><label for="c_mln">People per team <b id="v_mln"></b></label><input type="range" id="c_mln" min="3" max="20" step="1"></div>
+      <div class="ctl key"><label for="c_mlI">Factor ICC (share of factor variance between teams) <b id="v_mlI"></b></label><input type="range" id="c_mlI" min="0.05" max="0.50" step="0.01"></div>
+      <div class="ctl" style="min-width:auto;flex-direction:row;align-items:center"><button class="btn" id="mlNew" type="button">↻ New sample</button><span id="mlNewMsg" class="small muted flash" style="margin-left:8px">New sample drawn</span></div>
+    </div>
+  </div>
+  <div id="mlIntro"></div>
+  <div class="tablewrap"><table class="res items" id="mlItems"></table></div>
+  <div id="mlICC"></div>
+
+  <h2>What a multilevel CFA does</h2>
+  <p>Each person's score on each item is split into two parts: the mean for that person's team (how the team differs from other teams) and the person's deviation from the team mean (how the person differs from teammates). Because the two parts are uncorrelated, the total covariance matrix of the items is the sum of a within-team and a between-team covariance matrix, and each gets its own factor model:</p>
+  <div class="eq"><b>Σ</b><sub>T</sub> = <b>Σ</b><sub>W</sub> + <b>Σ</b><sub>B</sub> &nbsp;&nbsp;&nbsp;&nbsp; <b>Σ</b><sub>W</sub> = <b>Λ</b><sub>W</sub><b>Φ</b><sub>W</sub><b>Λ</b><sub>W</sub>′ + <b>Θ</b><sub>W</sub> &nbsp;&nbsp;&nbsp;&nbsp; <b>Σ</b><sub>B</sub> = <b>Λ</b><sub>B</sub><b>Φ</b><sub>B</sub><b>Λ</b><sub>B</sub>′ + <b>Θ</b><sub>B</sub></div>
+  <p>The within-level model describes how items covary among people in the same team: why someone who rates the supervisor more favorably than a teammate also tends to rate other items more favorably. The between-level model describes how the team means of the items covary across teams: why teams that score high on one item tend to score high on the others. The two models can have the same structure or different structures, and their loadings can be the same or different.</p>
+  <div class="grid2">
+    <div class="card"><div class="charttitle">Within teams (individual level)</div><div class="chartsub" id="mlDgWsub"></div><svg class="path" id="mlDgW"></svg></div>
+    <div class="card"><div class="charttitle">Between teams (team level)</div><div class="chartsub">Standardized estimates. At this level, each box stands for the team mean of an item.</div><svg class="path" id="mlDgB"></svg></div>
+  </div>
+  <h3>Why not just factor analyze the team means?</h3>
+  <p>A tempting shortcut is to average each item within teams and run an ordinary CFA on the team means. The problem is that a team mean is based on only <i>n</i> people, so it contains some within-team variation that did not average out. The covariance matrix of the team means is therefore not <b>Σ</b><sub>B</sub> but</p>
+  <div class="eq">Cov(team means) = <b>Σ</b><sub>B</sub> + <b>Σ</b><sub>W</sub> / <i>n</i></div>
+  <p>a mixture of the two levels that is closer to <b>Σ</b><sub>B</sub> only when teams are large. A multilevel CFA estimates <b>Σ</b><sub>W</sub> from the deviations within teams and uses that estimate to separate the two parts. In practice, it works with two summary matrices: the pooled within-team covariance matrix, whose expected value is <b>Σ</b><sub>W</sub>, and the between-team covariance matrix (the covariance of team means multiplied by <i>n</i>), whose expected value is <b>Σ</b><sub>W</sub> + <i>n</i><b>Σ</b><sub>B</sub>. Maximum likelihood fits both at once (Muthén, 1994).</p>
+
+  <h2>What gets estimated</h2>
+  <ul>
+    <li><b>Within level:</b> loadings, factor variances and correlations, and residual (unique) variances, exactly as in an ordinary CFA, but computed from how people differ from their teammates.</li>
+    <li><b>Between level:</b> loadings, factor variances and correlations, and residual variances for the team means of the items. Between-level residual variances are often close to zero, because once the team-level factor is accounted for, team means of different items rarely have much left over that is unique to one item.</li>
+    <li><b>Means:</b> item means (intercepts) belong to the between level. The models here leave them unrestricted, so they do not affect fit.</li>
+  </ul>
+  <p>Each level needs its own scale for its factors (tab 2). When the same structure holds at both levels, a common and useful choice is <b>cross-level invariance</b>: the loadings are constrained to be equal at the two levels, the within-level factor variance is fixed at 1, and the between-level factor variance is estimated. Then the factor means the same thing at both levels, and its between-level variance, divided by the sum of the two factor variances, is the <b>factor ICC</b>: the share of the construct's variance that lies between teams. The data now consist of two sets of unique variances and covariances, one per level, so a model with <i>p</i> items has 2 × <i>p</i>(<i>p</i> + 1)/2 pieces of information.</p>
+  <div class="card" id="mlCount"></div>
+
+  <div id="mlExample"></div>
+
+  <h2>Identification and practical issues</h2>
+  <ul>
+    <li><b>Number of teams.</b> The between-level model is estimated from the team means, so its effective sample size is the number of teams, not the number of people. Between-level estimates are often unstable with fewer than about 50 teams, and around 100 are commonly recommended (Hox, Maas, &amp; Brinkhuis, 2010). Use the slider above to see how the between-level estimates behave with few teams.</li>
+    <li><b>Small between-level variance.</b> If the items' ICCs are tiny, there is little between-team variance to model, and between-level estimates can fail to converge or produce Heywood cases (negative residual variances or standardized loadings above 1). Between-level residual variances near zero are common and are sometimes fixed at zero.</li>
+    <li><b>Level-specific fit.</b> The overall χ² is dominated by the within level, which has far more information (one observation per person rather than per team), so serious misfit at the between level can hide behind good overall fit. Level-specific tests, in which each level's model is fit with the other level left unrestricted (saturated), show where a model fails (Ryu &amp; West, 2009); the tables in the examples report them. Software also reports SRMR separately for each level, but the between-level SRMR can be large even for a correct model when there are few teams or little between-team variance.</li>
+    <li><b>What the between-level factor means.</b> A team-level factor built from individual ratings of the team (such as climate items worded "in my unit…") represents a shared, team-level construct. A team-level factor built from individual characteristics (such as personality items) represents the team's composition: the average of its members. Testing cross-level invariance helps decide which interpretation fits (Stapleton, Yang, &amp; Hancock, 2016).</li>
+    <li><b>Unequal team sizes.</b> The examples here use teams of equal size, for which the estimation shown is exact maximum likelihood. With unequal team sizes, software such as Mplus (TYPE = TWOLEVEL) and lavaan (cluster = and level: syntax) use full-information maximum likelihood.</li>
+  </ul>
+</section>
+
 <!-- ===================== YOUR DATA ===================== -->
 <section class="tab" id="tab-data">
   <p>Upload a CSV file of raw data with variable names in the first row. Assign each item to a factor, and the lab will fit the CFA by maximum likelihood. The results include loadings, fit, residual correlations, reliability (coefficient α and ω for each scale and, where possible, ω<sub>h</sub>), modification indices, and, for models with more than one factor, a comparison with a one-factor model. If you also choose a grouping variable with two groups, it will run the invariance sequence from tab 7. Your data never leave this page: all computation happens in your browser.</p>
@@ -654,6 +718,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <li><b>SRMR</b> is Bentler's version: residual covariances divided by the product of observed standard deviations, averaged over the unique elements of the covariance matrix and, with a mean structure, the standardized differences between observed and reproduced means as well. With multiple groups, the group values are averaged with weights proportional to group size.</li>
     <li><b>Standard errors</b> come from the inverse of the observed information matrix, obtained by numerically differentiating the analytic gradient. Programs that use the expected information matrix give slightly different standard errors.</li>
     <li><b>Standardized loadings</b> use the model-implied item variances.</li>
+    <li><b>Multilevel CFA</b> (tab 8) uses teams of equal size and the maximum likelihood fit function for the pooled within-team and between-team covariance matrices (Muthén, 1994), which is exact for equal team sizes. χ² is the minimized fit function, with weights <i>N</i> − <i>G</i> and <i>G</i> − 1 for the two levels (<i>G</i> = number of teams). RMSEA uses the total number of people. CFI uses a baseline model with only item variances at each level. Level-specific χ² values (χ²<sub>W</sub>, χ²<sub>B</sub>) come from fitting each level's model with the other level's covariance matrix left unrestricted (Ryu &amp; West, 2009).</li>
     <li><b>Reliability</b> (Your data tab). Coefficient α uses the sample covariances of a scale's items. Coefficient ω for a scale is (Σ<i>λ</i>)²/[(Σ<i>λ</i>)² + Σ<i>θ</i>] from the fitted model; for the total score, it also includes the factor covariances. ω<sub>h</sub> for the total score comes from a hierarchical factor model (aka bifactor) with uncorrelated general and group factors: the squared sum of the general-factor loadings divided by the model-implied variance of the total score.</li>
     <li><b>Modification indices</b> (Your data tab) are score (Lagrange multiplier) tests computed from the expected information matrix. Each approximates the drop in χ² that freeing one fixed parameter would produce, with the other parameters free to adjust.</li>
   </ul>
@@ -669,6 +734,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <p>Chen, F. F. (2007). Sensitivity of goodness of fit indexes to lack of measurement invariance. <i>Structural Equation Modeling, 14</i>, 464–504.</p>
     <p>Cheung, G. W., &amp; Rensvold, R. B. (2002). Evaluating goodness-of-fit indexes for testing measurement invariance. <i>Structural Equation Modeling, 9</i>, 233–255.</p>
     <p>Cortina, J. M. (1993). What is coefficient alpha? An examination of theory and applications. <i>Journal of Applied Psychology, 78</i>, 98–104.</p>
+    <p>Dyer, N. G., Hanges, P. J., &amp; Hall, R. J. (2005). Applying multilevel confirmatory factor analysis techniques to the study of leadership. <i>The Leadership Quarterly, 16</i>, 149–167.</p>
+    <p>Hox, J. J., Maas, C. J. M., &amp; Brinkhuis, M. J. S. (2010). The effect of estimation method and sample size in multilevel structural equation modeling. <i>Statistica Neerlandica, 64</i>, 157–170.</p>
     <p>Hu, L., &amp; Bentler, P. M. (1999). Cutoff criteria for fit indexes in covariance structure analysis: Conventional criteria versus new alternatives. <i>Structural Equation Modeling, 6</i>, 1–55.</p>
     <p>Jöreskog, K. G. (1969). A general approach to confirmatory maximum likelihood factor analysis. <i>Psychometrika, 34</i>, 183–202.</p>
     <p>Kenny, D. A., Kaniskan, B., &amp; McCoach, D. B. (2015). The performance of RMSEA in models with small degrees of freedom. <i>Sociological Methods &amp; Research, 44</i>, 486–507.</p>
@@ -677,12 +744,15 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;border-top:1px solid 
     <p>McNeish, D., &amp; Wolf, M. G. (2023). Dynamic fit index cutoffs for confirmatory factor analysis models. <i>Psychological Methods, 28</i>, 61–88.</p>
     <p>Meredith, W. (1993). Measurement invariance, factor analysis and factorial invariance. <i>Psychometrika, 58</i>, 525–543.</p>
     <p>Meyer, J. P., &amp; Allen, N. J. (1991). A three-component conceptualization of organizational commitment. <i>Human Resource Management Review, 1</i>, 61–89.</p>
+    <p>Muthén, B. O. (1994). Multilevel covariance structure analysis. <i>Sociological Methods &amp; Research, 22</i>, 376–398.</p>
     <p>Nielsen, B. B., &amp; Cortina, J. M. (2026). Calculating and reporting degrees of freedom in structural equation modeling: An empirical generalization study. <i>Journal of International Business Studies</i>. https://doi.org/10.1057/s41267-025-00781-3</p>
     <p>Putnick, D. L., &amp; Bornstein, M. H. (2016). Measurement invariance conventions and reporting: The state of the art and future directions for psychological research. <i>Developmental Review, 41</i>, 71–90.</p>
     <p>Rhemtulla, M., Brosseau-Liard, P. É., &amp; Savalei, V. (2012). When can categorical variables be treated as continuous? A comparison of robust continuous and categorical SEM estimation methods under suboptimal conditions. <i>Psychological Methods, 17</i>, 354–373.</p>
+    <p>Ryu, E., &amp; West, S. G. (2009). Level-specific evaluation of model fit in multilevel structural equation modeling. <i>Structural Equation Modeling, 16</i>, 583–601.</p>
     <p>Self, S. G., &amp; Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <i>Journal of the American Statistical Association, 82</i>, 605–610.</p>
     <p>Sörbom, D. (1989). Model modification. <i>Psychometrika, 54</i>, 371–384.</p>
     <p>Spearman, C. (1904). "General intelligence," objectively determined and measured. <i>American Journal of Psychology, 15</i>, 201–293.</p>
+    <p>Stapleton, L. M., Yang, J. S., &amp; Hancock, G. R. (2016). Construct meaning in multilevel settings. <i>Journal of Educational and Behavioral Statistics, 41</i>, 481–520.</p>
     <p>Steiger, J. H. (1990). Structural model evaluation and modification: An interval estimation approach. <i>Multivariate Behavioral Research, 25</i>, 173–180.</p>
     <p>Steiger, J. H., Shapiro, A., &amp; Browne, M. W. (1985). On the multivariate asymptotic distribution of sequential chi-square statistics. <i>Psychometrika, 50</i>, 253–264.</p>
     <p>Stoel, R. D., Garre, F. G., Dolan, C., &amp; van den Wittenboer, G. (2006). On the likelihood ratio test in structural equation modeling when parameters are subject to boundary constraints. <i>Psychological Methods, 11</i>, 439–455.</p>
@@ -980,6 +1050,110 @@ function popSigma(lam, Phi, theta) { // lam: p x k array
   const p = lam.length, L = lam.map(r => Float64Array.from(r)); const S = LA.mul(LA.mul(L, Phi), LA.t(L)); for (let i = 0; i < p; i++) S[i][i] += theta[i]; return S; }
 
 
+/* ===== Two-level (multilevel) CFA for balanced clusters =====
+   Data summary: pooled within-cluster covariance S_PW (divisor N - G) and scaled between-cluster covariance
+   S_B = n * cov(cluster means) (divisor G - 1). For balanced clusters, E(S_PW) = Sigma_W and E(S_B) = Sigma_W + n Sigma_B,
+   and the ML fit function (Muthen, 1994) is
+   F = (N-G)[ln|Sw| + tr(Sw^-1 S_PW) - ln|S_PW| - p] + (G-1)[ln|Sw + n Sb| + tr((Sw + n Sb)^-1 S_B) - ln|S_B| - p],
+   which is on the chi-square scale. */
+const ML2 = {
+  summarize(Y, G, n) { // Y: array of N rows (cluster-major), returns S_PW, S_B, S_T, means of clusters
+    const p = Y[0].length, N = G * n, gm = new Float64Array(p), cm = [];
+    for (let g = 0; g < G; g++) { const m = new Float64Array(p); for (let r = 0; r < n; r++) { const y = Y[g * n + r]; for (let i = 0; i < p; i++) m[i] += y[i] / n; } cm.push(m); for (let i = 0; i < p; i++) gm[i] += m[i] / G; }
+    const SPW = LA.zeros(p, p), SB = LA.zeros(p, p), ST = LA.zeros(p, p);
+    for (let g = 0; g < G; g++) { const m = cm[g];
+      for (let r = 0; r < n; r++) { const y = Y[g * n + r]; for (let i = 0; i < p; i++) for (let j = 0; j <= i; j++) { SPW[i][j] += (y[i] - m[i]) * (y[j] - m[j]) / (N - G); ST[i][j] += (y[i] - gm[i]) * (y[j] - gm[j]) / N; } }
+      for (let i = 0; i < p; i++) for (let j = 0; j <= i; j++) SB[i][j] += n * (m[i] - gm[i]) * (m[j] - gm[j]) / (G - 1); }
+    for (let i = 0; i < p; i++) for (let j = 0; j < i; j++) { SPW[j][i] = SPW[i][j]; SB[j][i] = SB[i][j]; ST[j][i] = ST[i][j]; }
+    const SM = SB.map(r => Float64Array.from(r, v => v / n)); // covariance of cluster means (divisor G - 1)
+    return { SPW, SB, ST, SM, N, G, n, p };
+  },
+  // model: {q, start, names, kinds, mats(x) -> {LW, PW, TW, LB, PB, TB}}
+  sigmas(model, x) { const m = model.mats(x); const SW = popSigma(m.LW, m.PW, m.TW), SBm = popSigma(m.LB, m.PB, m.TB); return { SW, SBm, m }; },
+  F(model, D, x) {
+    const { SW, SBm } = ML2.sigmas(model, x), p = D.p, C = LA.zeros(p, p);
+    for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) C[i][j] = SW[i][j] + D.n * SBm[i][j];
+    const a = LA.spdInv(SW), b = LA.spdInv(C); if (!a || !b) return Infinity;
+    let t1 = 0, t2 = 0; for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) { t1 += D.SPW[i][j] * a.inv[j][i]; t2 += D.SB[i][j] * b.inv[j][i]; }
+    return (D.N - D.G) * (a.logdet + t1 - D.ldPW - p) + (D.G - 1) * (b.logdet + t2 - D.ldB - p);
+  },
+  // analytic gradient of F with respect to the model's parameters
+  grad(model, D, x) {
+    const p = D.p, m = model.mats(x), SW = popSigma(m.LW, m.PW, m.TW), SBm = popSigma(m.LB, m.PB, m.TB), C = LA.zeros(p, p);
+    for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) C[i][j] = SW[i][j] + D.n * SBm[i][j];
+    const a = LA.spdInv(SW), b = LA.spdInv(C); if (!a || !b) return null;
+    const Wk = (Si, S) => { const T = LA.mul(LA.mul(Si, S), Si), R = LA.zeros(p, p); for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) R[i][j] = Si[i][j] - T[i][j]; return R; };
+    const W1 = Wk(a.inv, D.SPW), W2 = Wk(b.inv, D.SB), w1 = D.N - D.G, w2 = D.G - 1, GW = LA.zeros(p, p), GB = LA.zeros(p, p);
+    for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) { GW[i][j] = w1 * W1[i][j] + w2 * W2[i][j]; GB[i][j] = D.n * w2 * W2[i][j]; }
+    const toMat = A => A.map(r => Float64Array.from(r));
+    const LW = toMat(m.LW), LB = toMat(m.LB), PW = toMat(m.PW), PB = toMat(m.PB);
+    const dLW = LA.mul(LA.mul(GW, LW), PW), dLB = LA.mul(LA.mul(GB, LB), PB), dPW = LA.mul(LA.mul(LA.t(LW), GW), LW), dPB = LA.mul(LA.mul(LA.t(LB), GB), LB);
+    const g = new Float64Array(x.length), I = model.idx;
+    I.lamW.forEach(([i, u, id]) => { g[id] += 2 * dLW[i][u]; }); I.lamB.forEach(([i, u, id]) => { g[id] += 2 * dLB[i][u]; });
+    I.tW.forEach(([i, id]) => { g[id] += GW[i][i]; }); I.tB.forEach(([i, id]) => { g[id] += GB[i][i]; });
+    I.pW.forEach(([u, v, id]) => { g[id] += 2 * dPW[u][v]; }); I.pB.forEach(([u, v, id]) => { g[id] += 2 * dPB[u][v]; });
+    I.vW.forEach(([u, id]) => { g[id] += dPW[u][u]; }); I.vB.forEach(([u, id]) => { g[id] += dPB[u][u]; });
+    return g;
+  },
+  fit(model, D, opts) {
+    opts = opts || {}; if (D.ldPW === undefined) { const a = LA.spdInv(D.SPW), b = LA.spdInv(D.SB); D.ldPW = a ? a.logdet : NaN; D.ldB = b ? b.logdet : NaN; }
+    const sc = 1 / D.N; // optimize F / N for numerical convenience
+    const fn = (x, wg) => { const F0 = ML2.F(model, D, x); if (!isFinite(F0) || !wg) return { F: F0 * sc }; const g = model.idx ? ML2.grad(model, D, x) : null; if (!g) return { F: Infinity }; for (let k = 0; k < g.length; k++) g[k] *= sc; return { F: F0 * sc, grad: g }; };
+    let r = bfgs(fn, model.start, { maxIt: 3000 }); if (!r.conv && isFinite(r.F)) { const r2 = bfgs(fn, r.x, { maxIt: 3000 }); if (r2.F <= r.F) r = r2; }
+    const x = r.x, q = x.length, p = D.p, out = { model, x, chisq: r.F / sc, conv: r.conv };
+    out.df = p * (p + 1) - q; out.pval = out.df > 0 ? 1 - Dist.pchisq(out.chisq, out.df) : NaN;
+    const S = ML2.sigmas(model, x); out.SW = S.SW; out.SBm = S.SBm; out.m = S.m;
+    // saturated between covariance (MUML): (S_B - S_PW) / n
+    const SBsat = LA.zeros(p, p); for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) SBsat[i][j] = (D.SB[i][j] - D.SPW[i][j]) / D.n;
+    const srmr = (O, M) => { let ss = 0, c = 0; for (let i = 0; i < p; i++) for (let j = 0; j <= i; j++) { const d = Math.sqrt(Math.max(O[i][i], 1e-8) * Math.max(O[j][j], 1e-8)); ss += ((O[i][j] - M[i][j]) / d) ** 2; c++; } return Math.sqrt(ss / c); };
+    out.srmrW = srmr(D.SPW, S.SW); out.srmrB = srmr(SBsat, S.SBm);
+    if (opts.baseline !== false) { const bm = ML2.baseline(p, D), bf = ML2.fit(bm, D, { baseline: false, se: false }); out.chisqB = bf.chisq; out.dfB = bf.df;
+      const nc = Math.max(out.chisq - out.df, 0), ncb = Math.max(out.chisqB - out.dfB, 0); out.cfi = Math.max(nc, ncb) > 0 ? 1 - nc / Math.max(nc, ncb) : 1; }
+    out.rmsea = out.df > 0 ? Math.sqrt(Math.max(out.chisq - out.df, 0) / (out.df * D.N)) : NaN;
+    out.aic = out.chisq + 2 * q; // relative AIC (chi-square scale), for comparing models fit to the same data
+    if (opts.se !== false) { const H = LA.zeros(q, q); for (let a = 0; a < q; a++) { const h = 1e-4 * Math.max(1, Math.abs(x[a])), xp = Float64Array.from(x), xm = Float64Array.from(x); xp[a] += h; xm[a] -= h;
+        const gp = fn(xp, true).grad, gm = fn(xm, true).grad; if (!gp || !gm) continue; for (let b = 0; b < q; b++) H[a][b] = (gp[b] - gm[b]) / (2 * h) / sc; }
+      for (let a = 0; a < q; a++) for (let b = 0; b < a; b++) { const v = (H[a][b] + H[b][a]) / 2; H[a][b] = v; H[b][a] = v; }
+      const Hi = LA.inv(H); out.se = Float64Array.from({ length: q }, (_, a) => Hi && Hi[a][a] > 0 ? Math.sqrt(2 * Hi[a][a]) : NaN); }
+    return out;
+  },
+  baseline(p, D) { return ML2.build(D, { type: 'diag' }, { type: 'diag' }); },
+  /* Build a two-level model from a specification for each level.
+     A level spec is {type: 'cfa', assign, k} (factor variances fixed at 1, correlations free), {type: 'sat'} (unrestricted covariance
+     matrix), or {type: 'diag'} (variances only). crossInv (both levels 'cfa' with the same structure): loadings are shared across levels,
+     within factor variances stay at 1, and between factor variances are free, so the factor ICC = phiB / (1 + phiB). */
+  build(D, specW, specB, crossInv) {
+    const p = D.p, names = [], kinds = [], start = [], add = (v, nm, kd) => { start.push(v); names.push(nm); kinds.push(kd); return start.length - 1; };
+    const dW = D.SPW.map((r, i) => r[i]), satB = LA.zeros(p, p); for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) satB[i][j] = (D.SB[i][j] - D.SPW[i][j]) / D.n;
+    const dB = satB.map((r, i) => Math.max(r[i], 0.02 * dW[i]));
+    const I = { lamW: [], lamB: [], tW: [], tB: [], pW: [], pB: [], vW: [], vB: [] };
+    const level = (sp, d, satM, L, lev) => { // returns {k, LT, PT, TT} templates: arrays of numbers or {id}
+      if (sp.type === 'sat') { const k = p, LT = Array.from({ length: p }, (_, i) => Array.from({ length: k }, (_, j) => i === j ? 1 : 0)), PT = Array.from({ length: k }, () => new Array(k).fill(0));
+        for (let a = 0; a < k; a++) { const id = add(Math.max(satM[a][a], 0.02 * dW[a]), 'v' + lev + a, 'var' + lev); PT[a][a] = { id }; I['v' + lev].push([a, id]); for (let b = 0; b < a; b++) { const c = add(0.5 * satM[a][b], 'c' + lev + a + b, 'cov' + lev); PT[a][b] = PT[b][a] = { id: c }; I['p' + lev].push([a, b, c]); } }
+        return { k, LT, PT, TT: new Array(p).fill(0) }; }
+      if (sp.type === 'diag') { const TT = []; for (let i = 0; i < p; i++) { const id = add(d[i], 'th' + lev + i, 'th' + lev); TT.push({ id }); I['t' + lev].push([i, id]); } return { k: 1, LT: Array.from({ length: p }, () => [0]), PT: [[1]], TT }; }
+      const k = sp.k, LT = Array.from({ length: p }, () => new Array(k).fill(0)), PT = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_, b) => a === b ? 1 : 0)), TT = [];
+      for (let i = 0; i < p; i++) { const u = sp.assign[i]; let id;
+        if (lev === 'B' && crossInv) id = L[i]; else { id = add(Math.sqrt((lev === 'B' ? 0.7 : 0.6) * d[i]), 'lam' + lev + i, 'lam' + lev); L[i] = id; }
+        LT[i][u] = { id }; I['lam' + lev].push([i, u, id]); }
+      for (let i = 0; i < p; i++) { const id = add((lev === 'B' ? 0.3 : 0.4) * d[i], 'th' + lev + i, 'th' + lev); TT.push({ id }); I['t' + lev].push([i, id]); }
+      for (let a = 0; a < k; a++) for (let b = a + 1; b < k; b++) { const id = add(0.3, 'phi' + lev + a + b, 'phi' + lev); PT[a][b] = PT[b][a] = { id }; I['p' + lev].push([a, b, id]); }
+      if (lev === 'B' && crossInv) for (let a = 0; a < k; a++) { const id = add(Math.max(0.05, dB.reduce((t, v) => t + v, 0) / dW.reduce((t, v) => t + 0.6 * v, 0)), 'varB' + a, 'varB'); PT[a][a] = { id }; I.vB.push([a, id]); }
+      return { k, LT, PT, TT };
+    };
+    const shared = [], TW = level(specW, dW, D.SPW, shared, 'W'), TB = level(specB, dB, satB, shared, 'B');
+    const ev = (t, x) => typeof t === 'number' ? t : x[t.id];
+    const mats = x => ({ LW: TW.LT.map(r => r.map(t => ev(t, x))), PW: TW.PT.map(r => Float64Array.from(r.map(t => ev(t, x)))), TW: TW.TT.map(t => ev(t, x)),
+      LB: TB.LT.map(r => r.map(t => ev(t, x))), PB: TB.PT.map(r => Float64Array.from(r.map(t => ev(t, x)))), TB: TB.TT.map(t => ev(t, x)) });
+    return { q: start.length, start, names, kinds, mats, idx: I, specW, specB, crossInv };
+  },
+  simulate(Z, G, n, SigW, SigB, mu) { // Z: normals with at least G + G*n rows of length p
+    const p = SigW.length, LW = LA.chol(SigW), LB = LA.chol(SigB), Y = [];
+    for (let g = 0; g < G; g++) { const zb = Z.b[g], b = new Float64Array(p); for (let i = 0; i < p; i++) { let s = 0; for (let j = 0; j <= i; j++) s += LB[i][j] * zb[j]; b[i] = s; }
+      for (let r = 0; r < n; r++) { const zw = Z.w[g * Z.nmax + r], y = new Float64Array(p); for (let i = 0; i < p; i++) { let s = mu ? mu[i] : 0; for (let j = 0; j <= i; j++) s += LW[i][j] * zw[j]; y[i] = s + b[i]; } Y.push(y); } }
+    return Y;
+  }
+};
 /* ===================== UI ===================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1310,6 +1484,80 @@ function renderHO() {
   $('ho3').innerHTML = `<table class="res"><thead><tr><th class="l">Model (Work, Pay, Supervision)</th><th>χ²</th><th><i>df</i></th><th>CFI</th><th>RMSEA</th><th>SRMR</th><th>Free parameters</th></tr></thead><tbody>${r3('Second-order factor', h3)}${r3('Correlated first-order factors', c3)}</tbody></table>`;
   $('ho3Read').innerHTML = `<p class="small" style="margin:8px 0 0">The two models fit identically, because the three second-order loadings simply re-express the three factor correlations (each correlation is the product of two of them). With three first-order factors, a second-order factor reproduces the three factor correlations exactly whenever their product is positive (sometimes only with an improper solution, such as a standardized second-order loading above 1), so finding that "a second-order model fits" says nothing beyond what the correlated-factors model already said.</p>`;
 }
+
+/* ---------- multilevel CFA tab ---------- */
+const MLX = {
+  A: { items: [{ n: 'SC1', w: 'My unit makes customer service a top priority.' }, { n: 'SC2', w: 'People in my unit are recognized for delivering good service.' }, { n: 'SC3', w: 'My unit has the tools it needs to serve customers well.' },
+    { n: 'SC4', w: 'Managers here regularly ask how we can improve service.' }, { n: 'SC5', w: 'My unit responds quickly to customer complaints.' }, { n: 'SC6', w: 'Service quality is measured and discussed in my unit.' }] },
+  B: { items: [{ n: 'S1', w: 'My supervisor cares about my well-being.', f: 'Supervisor support' }, { n: 'S2', w: 'My supervisor helps me when I have a problem.', f: 'Supervisor support' }, { n: 'S3', w: 'My supervisor values my contributions.', f: 'Supervisor support' },
+    { n: 'C1', w: 'My coworkers help me when I have a heavy workload.', f: 'Coworker support' }, { n: 'C2', w: 'I can count on my coworkers in a difficult situation.', f: 'Coworker support' }, { n: 'C3', w: 'My coworkers care about how I am doing.', f: 'Coworker support' }] },
+  lam: [.75, .70, .80, .65, .70, .60], thB: .04, rW: .45
+};
+const mlSt = { scen: 'A', G: 100, n: 8, icc: 0.25, seed: 5 }; let ZM;
+function drawZM() { const r = mulberry32(49979687 * mlSt.seed + 71); ZM = { b: normals(r, 300, 6), w: normals(r, 300 * 20, 6), nmax: 20 }; }
+function mlPop() { const L = MLX.lam, phiB = mlSt.icc / (1 - mlSt.icc);
+  const SW = mlSt.scen === 'A' ? popSigma(L.map(l => [l]), [Float64Array.from([1])], L.map(l => 1 - l * l)) : popSigma(L.map((l, i) => i < 3 ? [l, 0] : [0, l]), [Float64Array.from([1, MLX.rW]), Float64Array.from([MLX.rW, 1])], L.map(l => 1 - l * l));
+  const SB = popSigma(L.map(l => [l]), [Float64Array.from([phiB])], L.map(() => MLX.thB)); return { SW, SB, phiB }; }
+function mlStd(f) { // standardized loadings and unique variances at each level
+  const m = f.m, p = m.LW.length, kW = m.PW.length, kB = m.PB.length;
+  const w = [], b = []; for (let i = 0; i < p; i++) { let a = 0; for (let j = 0; j < kW; j++) if (m.LW[i][j] !== 0) a = j; w.push({ a, v: m.LW[i][a] * Math.sqrt(m.PW[a][a]) / Math.sqrt(f.SW[i][i]), th: m.TW[i] / f.SW[i][i] });
+    let c = 0; for (let j = 0; j < kB; j++) if (m.LB[i][j] !== 0) c = j; b.push({ a: c, v: m.LB[i][c] * Math.sqrt(m.PB[c][c]) / Math.sqrt(Math.max(f.SBm[i][i], 1e-9)), th: m.TB[i] / Math.max(f.SBm[i][i], 1e-9) }); }
+  return { w, b }; }
+function mlDiagram(svg, std, items, fnames, phis) { drawPath(svg, { items, factors: fnames.map(n => ({ name: n })), loads: std.map((s, i) => ({ i, j: s.a, txt: fz(s.v), cls: Math.abs(s.v) < .4 || Math.abs(s.v) > 1 ? 'low' : 'free', w: (1 + 3 * Math.min(Math.abs(s.v), 1)).toFixed(2) })), primary: std.map(s => s.a), th: std.map(s => ({ txt: fz(s.th) })), phis: phis || [], gap: 88 }); }
+function renderML() {
+  $('v_mlG').textContent = mlSt.G; $('v_mln').textContent = mlSt.n; $('v_mlI').textContent = fz(mlSt.icc);
+  document.querySelectorAll('#mlScen button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === mlSt.scen));
+  const X = MLX[mlSt.scen], items = X.items.map(i => i.n), P = mlPop();
+  itemsTable($('mlItems'), X.items);
+  const Y = ML2.simulate(ZM, mlSt.G, mlSt.n, P.SW, P.SB), D = ML2.summarize(Y, mlSt.G, mlSt.n), p = 6;
+  // ICCs
+  const icc = items.map((_, i) => { const b = (D.SB[i][i] - D.SPW[i][i]) / D.n; return Math.max(b, 0) / (Math.max(b, 0) + D.SPW[i][i]); });
+  $('mlIntro').innerHTML = mlSt.scen === 'A'
+    ? `<p><b>Example A.</b> Employees in ${mlSt.G} work units (teams), ${mlSt.n} per unit, rate their unit's <b>service climate</b> with six items. In the simulated population, one factor underlies the items at both levels, with the same loadings: within units, the factor is each employee's perception of the unit's climate relative to coworkers; between units, it is the unit's shared climate. The factor ICC slider sets how much of the factor's variance lies between units.</p>`
+    : `<p><b>Example B.</b> Employees in ${mlSt.G} teams, ${mlSt.n} per team, rate the support they receive from their <b>supervisor</b> (S1–S3) and from their <b>coworkers</b> (C1–C3). In the simulated population, the two levels have different structures. Within teams, employees distinguish the two sources of support: two factors that correlate ${fz(MLX.rW)}. Between teams, the two move together: teams with supportive supervisors also have supportive coworkers, so a single team-level support factor underlies all six team means. The factor ICC slider sets how much of the factor variance lies between teams.</p>`;
+  $('mlICC').innerHTML = `<p class="small" style="margin:8px 0 4px">Item ICCs estimated from this sample (proportion of each item's variance that lies between ${mlSt.scen === 'A' ? 'units' : 'teams'}):</p><div class="tablewrap"><table class="res" style="max-width:640px"><thead><tr>${items.map(n => '<th>' + n + '</th>').join('')}</tr></thead><tbody><tr>${icc.map(v => '<td>' + fz(v, 3) + '</td>').join('')}</tr></tbody></table></div>`;
+  const one = { type: 'cfa', assign: [0, 0, 0, 0, 0, 0], k: 1 }, two = { type: 'cfa', assign: [0, 0, 0, 1, 1, 1], k: 2 }, sat = { type: 'sat' };
+  const lev = (w, b) => ({ W: ML2.fit(ML2.build(D, w, sat, false), D, { se: false, baseline: false }), B: ML2.fit(ML2.build(D, sat, b, false), D, { se: false, baseline: false }) });
+  const fitTbl = rows => { let h = `<div class="tablewrap"><table class="res"><thead><tr><th class="l">Model</th><th>χ²</th><th><i>df</i></th><th><i>p</i></th><th>CFI</th><th>RMSEA</th><th>χ²<sub>W</sub> (<i>df</i>)</th><th><i>p</i><sub>W</sub></th><th>χ²<sub>B</sub> (<i>df</i>)</th><th><i>p</i><sub>B</sub></th></tr></thead><tbody>`;
+    rows.forEach(([nm, x, L]) => { h += `<tr><td class="l">${nm}</td><td>${f(x.chisq, 2)}</td><td>${x.df}</td><td>${fp(x.pval)}</td><td>${fz(x.cfi, 3)}</td><td>${fz(x.rmsea, 3)}</td>` + (L ? `<td>${f(L.W.chisq, 2)} (${L.W.df})</td><td class="${L.W.pval < .05 ? 'bad' : 'good'}">${fp(L.W.pval)}</td><td>${f(L.B.chisq, 2)} (${L.B.df})</td><td class="${L.B.pval < .05 ? 'bad' : 'good'}">${fp(L.B.pval)}</td>` : '<td colspan="4" class="l small muted">see the configural model</td>') + '</tr>'; });
+    return h + `</tbody></table></div><p class="small muted" style="margin-top:4px">χ²<sub>W</sub> tests the within-level part of the model with the between level left unrestricted (saturated); χ²<sub>B</sub> tests the between-level part with the within level saturated (Ryu &amp; West, 2009). Because the overall χ² is dominated by the within level, these level-specific tests show where a model fails.</p>`; };
+  const dtest = (r, fu) => { const d = r.chisq - fu.chisq, df = r.df - fu.df; return { d, df, p: 1 - Dist.pchisq(Math.max(d, 0), df) }; };
+  let h = '';
+  if (mlSt.scen === 'A') {
+    const f2 = ML2.fit(ML2.build(D, one, one, true), D), fc = ML2.fit(ML2.build(D, one, one, false), D, { se: false }), Lc = lev(one, one), s = mlStd(f2);
+    const fT = fitModel(buildCFA(D.ST, D.N, [0, 0, 0, 0, 0, 0], 1), { se: false }), fM = fitModel(buildCFA(D.SM, D.G, [0, 0, 0, 0, 0, 0], 1), { se: false });
+    mlDiagram($('mlDgW'), s.w, items, ['Climate']); mlDiagram($('mlDgB'), s.b, items, ['Climate']);
+    $('mlDgWsub').textContent = 'Standardized estimates. Loadings are constrained to be equal (unstandardized) at the two levels.';
+    const q = f2.model.q; $('mlCount').innerHTML = `<div class="charttitle">Counting degrees of freedom: two-level model for Example A</div><p class="small" style="margin:6px 0 0">Information: 2 × 6(7)/2 = 42 unique variances and covariances (21 per level). Parameters: 6 loadings (shared by the two levels), 6 within-level residual variances, 6 between-level residual variances, and 1 between-level factor variance = ${q}. <i>df</i> = 42 − ${q} = ${f2.df}. Without the cross-level constraint, the between level would need its own 6 loadings, and its factor variance would be fixed at 1 instead: 24 parameters and 18 <i>df</i>.</p>`;
+    const vid = f2.model.idx.vB[0][1], vB = f2.x[vid], seV = f2.se ? f2.se[vid] : NaN, ficc = vB / (1 + vB), seI = seV / (1 + vB) ** 2;
+    const trueW = MLX.lam, trueB = MLX.lam.map(l => l * Math.sqrt(P.phiB) / Math.sqrt(l * l * P.phiB + MLX.thB));
+    const sT = items.map((_, i) => stdLoad(fT, 0, i, 0)), sM = items.map((_, i) => stdLoad(fM, 0, i, 0));
+    const mean = a => a.reduce((t, v) => t + v, 0) / a.length, ci = dtest(f2, fc);
+    h += `<h2>Example A: the same structure at both levels</h2><p>Two two-level models are fit: a <b>configural</b> model with one factor at each level and separate loadings at each level, and a <b>cross-level invariance</b> model in which the loadings are equal at the two levels. Comparing them tests whether the factor means the same thing at both levels.</p>`;
+    h += fitTbl([['Configural: one factor per level, separate loadings', fc, Lc], ['Cross-level invariance: equal loadings', f2, null]]);
+    h += `<p>The configural model ${Lc.W.pval >= .05 && Lc.B.pval >= .05 ? 'fits at both levels' : Lc.W.pval < .05 && Lc.B.pval < .05 ? 'shows misfit at both levels in this sample' : Lc.W.pval < .05 ? 'shows some misfit at the within level in this sample' : 'shows some misfit at the between level in this sample'} (χ²<sub>W</sub>: <i>p</i> ${fpEq(Lc.W.pval)}; χ²<sub>B</sub>: <i>p</i> ${fpEq(Lc.B.pval)}). Constraining the loadings to be equal across levels ${ci.p >= .05 ? 'does not make fit significantly worse' : 'makes fit significantly worse'} (Δχ²(${ci.df}) = ${f(ci.d, 2)}, <i>p</i> ${fpEq(ci.p)}), ${ci.p >= .05 ? 'so the same factor can be interpreted at both levels, and the factor ICC is meaningful.' : 'so the loadings differ across levels, and the factor ICC should be interpreted with caution.'}</p>`;
+    h += `<p class="small muted">For comparison, a single-level CFA of the total covariance matrix (ignoring the nesting) gives χ²(${fT.df}) = ${f(fT.chisq, 2)}, CFI = ${fz(fT.cfi, 3)}, RMSEA = ${fz(fT.rmsea, 3)}. Its χ² cannot be compared with the two-level χ², because the two are fit to different summaries of the data.</p>`;
+    h += `<h3>Standardized loadings, level by level</h3><div class="tablewrap"><table class="res"><thead><tr><th>Item</th><th>Within: true</th><th>Within: two-level CFA</th><th>Between: true</th><th>Between: two-level CFA</th><th>Single-level CFA (total)</th><th>CFA of team means</th></tr></thead><tbody>`;
+    items.forEach((n, i) => { h += `<tr><td>${n}</td><td>${fz(trueW[i])}</td><td>${fz(s.w[i].v)}</td><td>${fz(trueB[i])}</td><td>${fz(s.b[i].v)}</td><td>${fz(sT[i])}</td><td>${fz(sM[i])}</td></tr>`; });
+    h += `</tbody></table></div><p class="small muted" style="margin-top:4px">"Two-level CFA" columns come from the cross-level invariance model.</p>`;
+    const blend = mean(sT) > mean(trueW) && mean(sT) < mean(trueB), meansLow = mean(sM) < mean(trueB) - 0.02;
+    h += `<div class="callout"><p><b>Reading the results.</b> The two-level CFA recovers the loadings at each level (compare the "true" and "two-level CFA" columns). The standardized between-level loadings are much higher than the within-level loadings even though the unstandardized loadings are equal, because team means average away most of the person-specific noise, leaving little unique variance at the between level. ${blend ? `The single-level CFA produces loadings in between the two levels (average ${fz(mean(sT))}, compared with ${fz(mean(trueW))} within and ${fz(mean(trueB))} between): it describes a blend of the levels rather than either one.` : `The single-level CFA's loadings (average ${fz(mean(sT))}) describe the total covariance matrix, a blend of the two levels.`} ${meansLow ? `The CFA of team means underestimates the between-level loadings (average ${fz(mean(sM))}, compared with ${fz(mean(trueB))}), because with only ${mlSt.n} people per team, the team means still contain within-team variance (<b>Σ</b><sub>W</sub>/${mlSt.n}). Increase the number of people per team and the gap shrinks.` : `With ${mlSt.n} people per team, the CFA of team means comes reasonably close to the between-level loadings here (average ${fz(mean(sM))}, compared with ${fz(mean(trueB))}), but it is biased downward in general, and the bias grows as teams get smaller.`}</p>
+      <p>The estimated factor ICC is ${fz(ficc, 3)} (SE = ${fz(seI, 3)}), compared with the population value of ${fz(mlSt.icc, 3)}: about ${Math.round(ficc * 100)}% of the variance in service climate lies between units. This is the share of the <i>construct's</i> variance that lies between units. It is larger than the item ICCs shown above, because the items' unique variance lies almost entirely within units.</p></div>`;
+  } else {
+    const m11 = ML2.fit(ML2.build(D, one, one, false), D, { se: false }), m22 = ML2.fit(ML2.build(D, two, two, false), D), m21 = ML2.fit(ML2.build(D, two, one, false), D);
+    const L11 = lev(one, one), L22 = lev(two, two), L21 = lev(two, one);
+    const s = mlStd(m21); const rW = m21.m.PW[0][1];
+    mlDiagram($('mlDgW'), s.w, items, ['Superv.', 'Cowork.'], [{ a: 0, b: 1, txt: 'φ = ' + fz(rW) }]); mlDiagram($('mlDgB'), s.b, items, ['Support']);
+    $('mlDgWsub').textContent = 'Standardized estimates from the model with two factors within teams and one between teams.';
+    $('mlCount').innerHTML = `<div class="charttitle">Counting degrees of freedom: two factors within, one between</div><p class="small" style="margin:6px 0 0">Information: 2 × 6(7)/2 = 42. Parameters: 6 within-level loadings, 6 within-level residual variances, 1 within-level factor correlation, 6 between-level loadings, and 6 between-level residual variances = ${m21.model.q}. <i>df</i> = 42 − ${m21.model.q} = ${m21.df}. All factor variances are fixed at 1.</p>`;
+    const t1 = dtest(m11, m21), t2 = dtest(m21, m22), idB = m22.model.idx.pB[0][2], rB = m22.x[idB], seB = m22.se ? m22.se[idB] : NaN;
+    h += `<h2>Example B: different structures at the two levels</h2><p>Three two-level models are compared: one factor at each level; two factors at each level; and two factors within teams but one between teams. The one-factor-per-level model is nested within the two-within, one-between model (fix the within-level factor correlation at 1), which is nested within the two-factors-per-level model (fix the between-level factor correlation at 1).</p>`;
+    h += fitTbl([['One factor within, one between', m11, L11], ['Two factors within, two between', m22, L22], ['Two factors within, one between', m21, L21]]);
+    h += `<div class="callout"><p><b>Reading the results.</b> ${L11.W.pval < .05 ? `The one-factor-per-level model fits poorly overall (χ²(${m11.df}) = ${f(m11.chisq, 2)}), and the level-specific tests show where: the within level fails badly (χ²<sub>W</sub>(${L11.W.df}) = ${f(L11.W.chisq, 2)}, <i>p</i> ${fpEq(L11.W.pval)}), ${L11.B.pval >= .05 ? `while the one-factor between-level model fits (χ²<sub>B</sub>(${L11.B.df}) = ${f(L11.B.chisq, 2)}, <i>p</i> ${fpEq(L11.B.pval)})` : `and the between level shows some misfit as well (χ²<sub>B</sub>(${L11.B.df}) = ${f(L11.B.chisq, 2)})`}. Within teams, employees distinguish supervisor support from coworker support.` : `In this sample, the level-specific tests do not flag the one-factor-per-level model at the within level (χ²<sub>W</sub>(${L11.W.df}) = ${f(L11.W.chisq, 2)}).`} Compared with the model that has two factors within teams and one between, the one-factor-per-level model fits significantly ${t1.p < .05 ? 'worse' : 'no worse'} (Δχ²(${t1.df}) = ${f(t1.d, 2)}, <i>p</i> ${fpEq(t1.p)}).</p>
+      <p>Adding a second factor at the between level ${t2.p >= .05 ? 'does not help' : 'improves fit significantly'}: Δχ²(${t2.df}) = ${f(t2.d, 2)}, <i>p</i> ${fpEq(t2.p)}. In the two-factor between-level model, the two team-level factors correlate ${f(rB, 2)} (SE = ${f(seB, 2)})${rB > 1 ? ', an estimate above 1, which signals that the two team-level factors cannot be distinguished' : ''}. ${t2.p >= .05 ? 'So the more parsimonious model, two factors within teams and one between, is preferred. Individuals distinguish the two sources of support, but teams differ along a single support dimension. A single-level CFA could not reveal this, because it would mix the two structures together.' : ''}</p></div>`;
+  }
+  $('mlExample').innerHTML = h;
+}
 /* ---------- invariance component ---------- */
 const LEVELS = ['Configural', 'Metric', 'Scalar', 'Strict'];
 const TYPES = ['load', 'int', 'res'], TYPEN = { load: 'loading', int: 'intercept', res: 'residual variance' };
@@ -1631,7 +1879,7 @@ let pend = false;
 function schedule(fn) { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; fn(); }); }
 function syncTop() { $('c_N').value = st.N; $('v_N').textContent = st.N; $('c_phi').value = st.phi; $('v_phi').textContent = fz(st.phi); }
 function renderSim() { computeEx(); renderEx1(); renderEx2(); renderFit(); }
-const TAB_TITLES = { concepts: 'Confirmatory Factor Analysis Lab', loadings: 'Factors and Factor Loadings', ex1: 'Example 1: A One-Factor Scale', ex2: 'Example 2: One Factor or Two?', ho: 'Higher-Order Factor Models', fit: 'Fit Indices', inv: 'Measurement Invariance', data: 'Analyze Your Own Data', notes: 'Notes and References' };
+const TAB_TITLES = { concepts: 'Confirmatory Factor Analysis Lab', loadings: 'Factors and Factor Loadings', ex1: 'Example 1: A One-Factor Scale', ex2: 'Example 2: One Factor or Two?', ho: 'Higher-Order Factor Models', fit: 'Fit Indices', inv: 'Measurement Invariance', ml: 'Multilevel CFA', data: 'Analyze Your Own Data', notes: 'Notes and References' };
 function setTabHeader(tab) { const first = tab === 'concepts'; $('tabTitle').textContent = TAB_TITLES[tab]; $('labName').hidden = first; $('labIntro').hidden = !first; }
 function showTabControls(tab) { const sim = ['ex1', 'ex2', 'fit'].includes(tab); document.querySelectorAll('.cb-n').forEach(e => e.style.display = sim ? '' : 'none'); document.querySelectorAll('.cb-phi').forEach(e => e.style.display = (tab === 'ex2' || tab === 'fit') ? '' : 'none'); $('simControls').style.display = sim ? '' : 'none'; }
 function flash(id) { const e = $(id); e.style.opacity = 1; setTimeout(() => e.style.opacity = 0, 1200); }
@@ -1655,6 +1903,13 @@ function init() {
   $('c_hoN').addEventListener('input', e => { hoSt.N = +e.target.value; schedule(renderHO); });
   $('c_hoX').addEventListener('input', e => { hoSt.extra = +e.target.value; schedule(renderHO); });
   $('hoNew').addEventListener('click', () => { hoSt.seed++; drawZH(); renderHO(); flash('hoNewMsg'); });
+  // multilevel
+  drawZM(); $('c_mlG').value = mlSt.G; $('c_mln').value = mlSt.n; $('c_mlI').value = mlSt.icc; renderML();
+  $('mlScen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mlSt.scen = b.dataset.s; renderML(); });
+  $('c_mlG').addEventListener('input', e => { mlSt.G = +e.target.value; schedule(renderML); });
+  $('c_mln').addEventListener('input', e => { mlSt.n = +e.target.value; schedule(renderML); });
+  $('c_mlI').addEventListener('input', e => { mlSt.icc = +e.target.value; schedule(renderML); });
+  $('mlNew').addEventListener('click', () => { mlSt.seed++; drawZM(); renderML(); flash('mlNewMsg'); });
   // invariance
   $('c_Ng').value = st.inv.N; $('v_Ng').textContent = st.inv.N;
   computeInv();
